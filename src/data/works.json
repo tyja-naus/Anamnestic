@@ -1,0 +1,26 @@
+[
+  {
+    "number": "01",
+    "title": "The things we forget",
+    "category": "MEMORY / 2026",
+    "description": "Some memories disappear. Others change shape and stay with us.",
+    "color": "rose",
+    "year": "1998 — 2026"
+  },
+  {
+    "number": "02",
+    "title": "A place that no longer exists",
+    "category": "ABSENCE / 2026",
+    "description": "An exploration of places that only exist in our minds.",
+    "color": "blue",
+    "year": "2004 — 2026"
+  },
+  {
+    "number": "03",
+    "title": "Fragments of yesterday",
+    "category": "TIME / 2026",
+    "description": "The past is never complete. It is made of fragments.",
+    "color": "gold",
+    "year": "2012 — 2026"
+  }
+]
