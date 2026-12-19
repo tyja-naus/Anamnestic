@@ -1,8 +1,48 @@
 <script setup>
-import { ref } from 'vue'
+import { onBeforeUnmount, onMounted, ref } from 'vue'
 
 const activeWork = ref(null)
 const menuOpen = ref(false)
+const screenBouncing = ref(false)
+const sparkles = ref([])
+let nextSparkleId = 0
+let bounceFrame = 0
+let bounceTimeout = 0
+
+function addSparkles(event) {
+  if (event.pointerType !== 'mouse') return
+
+  for (let index = 0; index < 2; index += 1) {
+    sparkles.value.push({
+      id: nextSparkleId++,
+      x: event.clientX + (Math.random() - 0.5) * 18,
+      y: event.clientY + (Math.random() - 0.5) * 18,
+      size: 7 + Math.random() * 9,
+      duration: 450 + Math.random() * 350,
+      drift: `${(Math.random() - 0.5) * 36}px`
+    })
+  }
+
+  if (sparkles.value.length > 40) {
+    sparkles.value.splice(0, sparkles.value.length - 40)
+  }
+}
+
+function removeSparkle(id) {
+  sparkles.value = sparkles.value.filter((sparkle) => sparkle.id !== id)
+}
+
+onMounted(() => {
+  if (window.matchMedia('(pointer: fine) and (prefers-reduced-motion: no-preference)').matches) {
+    window.addEventListener('pointermove', addSparkles)
+  }
+})
+
+onBeforeUnmount(() => {
+  window.removeEventListener('pointermove', addSparkles)
+  cancelAnimationFrame(bounceFrame)
+  clearTimeout(bounceTimeout)
+})
 
 const works = [
   {
@@ -34,10 +74,90 @@ const works = [
 function closeWork() {
   activeWork.value = null
 }
+
+function bounceScreen() {
+  cancelAnimationFrame(bounceFrame)
+  clearTimeout(bounceTimeout)
+  screenBouncing.value = false
+  bounceFrame = requestAnimationFrame(() => {
+    screenBouncing.value = true
+    bounceTimeout = window.setTimeout(() => {
+      screenBouncing.value = false
+      bounceTimeout = 0
+    }, 460)
+  })
+}
 </script>
 
 <template>
-  <main>
+  <main :class="{ 'screen-bouncing': screenBouncing }" @click="bounceScreen">
+    <svg class="memory-current" viewBox="0 0 1440 900" preserveAspectRatio="none" aria-hidden="true">
+      <defs>
+        <linearGradient id="current-gradient" x1="0" y1="0" x2="1" y2="0">
+          <stop offset="0%" stop-color="#ff3cac" stop-opacity="0.08" />
+          <stop offset="48%" stop-color="#ff9bcf" stop-opacity="0.5" />
+          <stop offset="100%" stop-color="#d9c7ff" stop-opacity="0.12" />
+        </linearGradient>
+        <filter id="current-glow" x="-30%" y="-30%" width="160%" height="160%">
+          <feGaussianBlur stdDeviation="5" />
+        </filter>
+        <symbol id="star-shape" viewBox="-8 -8 16 16">
+          <path d="M 0 -7 L 1.7 -1.7 L 7 0 L 1.7 1.7 L 0 7 L -1.7 1.7 L -7 0 L -1.7 -1.7 Z" />
+        </symbol>
+      </defs>
+      <g transform="translate(150 125)">
+        <use class="twinkle-star" href="#star-shape" x="-8" y="-8" width="16" height="16" style="animation-delay: 0s" />
+      </g>
+      <g transform="translate(365 520)">
+        <use class="twinkle-star cool" href="#star-shape" x="-8" y="-8" width="16" height="16" style="animation-delay: 0.9s" />
+      </g>
+      <g transform="translate(590 105)">
+        <use class="twinkle-star" href="#star-shape" x="-8" y="-8" width="16" height="16" style="animation-delay: 1.8s" />
+      </g>
+      <g transform="translate(790 650)">
+        <use class="twinkle-star gold" href="#star-shape" x="-8" y="-8" width="16" height="16" style="animation-delay: 2.7s" />
+      </g>
+      <g transform="translate(1005 150)">
+        <use class="twinkle-star cool" href="#star-shape" x="-8" y="-8" width="16" height="16" style="animation-delay: 3.6s" />
+      </g>
+      <g transform="translate(1240 495)">
+        <use class="twinkle-star" href="#star-shape" x="-8" y="-8" width="16" height="16" style="animation-delay: 4.5s" />
+      </g>
+      <g transform="translate(1380 760)">
+        <use class="twinkle-star gold" href="#star-shape" x="-8" y="-8" width="16" height="16" style="animation-delay: 5.4s" />
+      </g>
+      <path
+        id="memory-curve"
+        class="current-glow"
+        d="M -100 210 C 110 40, 260 410, 455 270 S 700 40, 840 235 S 1080 470, 1220 300 S 1450 100, 1540 260"
+      />
+      <path
+        class="current-track"
+        d="M -100 210 C 110 40, 260 410, 455 270 S 700 40, 840 235 S 1080 470, 1220 300 S 1450 100, 1540 260"
+      />
+      <circle r="4" fill="#ffe0f0" filter="url(#current-glow)">
+        <animateMotion dur="24s" repeatCount="indefinite" rotate="auto">
+          <mpath href="#memory-curve" />
+        </animateMotion>
+      </circle>
+    </svg>
+
+    <div class="sparkle-layer" aria-hidden="true">
+      <span
+        v-for="sparkle in sparkles"
+        :key="sparkle.id"
+        class="sparkle"
+        :style="{
+          left: `${sparkle.x}px`,
+          top: `${sparkle.y}px`,
+          '--size': `${sparkle.size}px`,
+          '--duration': `${sparkle.duration}ms`,
+          '--drift': sparkle.drift
+        }"
+        @animationend="removeSparkle(sparkle.id)"
+      >✦</span>
+    </div>
+
     <header class="topbar">
       <a href="#" class="logo">A<span>.</span></a>
 
@@ -47,7 +167,9 @@ function closeWork() {
 
       <nav :class="{ open: menuOpen }">
         <a href="#about" @click="menuOpen = false">ABOUT</a>
-        <a href="#archive" @click="menuOpen = false">ARCHIVE</a>
+        <a href="/archive" @click="menuOpen = false">ARCHIVE</a>
+        <a href="/forgetting" @click="menuOpen = false">FORGETTING</a>
+        <RouterLink to="/reconstructing" @click="menuOpen = false">RECONSTRUCTING</RouterLink>
         <a href="#contact" @click="menuOpen = false">CONTACT</a>
       </nav>
     </header>
@@ -61,9 +183,9 @@ function closeWork() {
 
       <div class="hero-bottom">
         <p class="hero-description">
-          An exploration of memory,<br />
-          absence and the things<br />
-          that remain.
+          Reliving, recalling<br />
+          deep, almost forgotten<br />
+          memories
         </p>
 
         <div class="hero-side">
@@ -83,8 +205,7 @@ function closeWork() {
 
       <div class="intro-content">
         <p class="intro-lead">
-          What remains of a memory
-          <span class="pink">when the moment is gone?</span>
+          The Living Archive
         </p>
 
         <p class="intro-text">
@@ -115,7 +236,13 @@ function closeWork() {
           @keydown.enter="activeWork = work"
         >
           <div class="artwork" :class="work.color">
-            <div class="artwork-orb"></div>
+            <svg class="artwork-swirl" viewBox="0 0 260 260" aria-hidden="true">
+              <path class="swirl-halo" d="M 130 130 C 156 112 177 119 177 140 C 177 162 150 174 130 159 C 107 142 117 113 138 105 C 164 94 192 111 195 140 C 199 176 166 198 135 190 C 95 179 78 142 93 107 C 111 64 162 51 198 72 C 232 91 239 130 226 158" />
+              <path class="swirl-trail" d="M 130 130 C 156 112 177 119 177 140 C 177 162 150 174 130 159 C 107 142 117 113 138 105 C 164 94 192 111 195 140 C 199 176 166 198 135 190 C 95 179 78 142 93 107 C 111 64 162 51 198 72 C 232 91 239 130 226 158" />
+              <path class="swirl-glint" d="M 130 130 C 156 112 177 119 177 140 C 177 162 150 174 130 159 C 107 142 117 113 138 105" />
+              <path class="center-spark" d="M 130 94 C 136 117 143 124 166 130 C 143 136 136 143 130 166 C 124 143 117 136 94 130 C 117 124 124 117 130 94 Z" />
+              <circle class="spark-core" cx="130" cy="130" r="6" />
+            </svg>
             <span class="artwork-number">{{ work.number }}</span>
             <span class="artwork-caption">FIG. {{ work.number }}</span>
           </div>
@@ -161,7 +288,24 @@ function closeWork() {
         <span class="section-label">{{ activeWork.category }}</span>
         <h2>{{ activeWork.title }}</h2>
         <div class="modal-art" :class="activeWork.color">
-          <div class="artwork-orb"></div>
+          <svg class="modal-piece" viewBox="0 0 720 380" aria-hidden="true">
+            <g class="wave-layer wave-back">
+              <path d="M 0 204 C 90 136 180 136 270 204 S 450 272 540 204 S 630 136 720 204 V 380 H 0 Z" />
+              <path transform="translate(720 0)" d="M 0 204 C 90 136 180 136 270 204 S 450 272 540 204 S 630 136 720 204 V 380 H 0 Z" />
+            </g>
+            <g class="wave-layer wave-middle">
+              <path d="M 0 254 C 90 194 180 194 270 254 S 450 314 540 254 S 630 194 720 254 V 380 H 0 Z" />
+              <path transform="translate(720 0)" d="M 0 254 C 90 194 180 194 270 254 S 450 314 540 254 S 630 194 720 254 V 380 H 0 Z" />
+            </g>
+            <g class="wave-layer wave-front">
+              <path d="M 0 310 C 90 264 180 264 270 310 S 450 356 540 310 S 630 264 720 310 V 380 H 0 Z" />
+              <path transform="translate(720 0)" d="M 0 310 C 90 264 180 264 270 310 S 450 356 540 310 S 630 264 720 310 V 380 H 0 Z" />
+            </g>
+            <g class="wave-ripple">
+              <path d="M 0 204 C 90 136 180 136 270 204 S 450 272 540 204 S 630 136 720 204" />
+              <path transform="translate(720 0)" d="M 0 204 C 90 136 180 136 270 204 S 450 272 540 204 S 630 136 720 204" />
+            </g>
+          </svg>
         </div>
         <p>{{ activeWork.description }}</p>
         <span class="work-category">{{ activeWork.year }}</span>
@@ -188,6 +332,107 @@ function closeWork() {
 body {
   margin: 0;
   background: #0b0a0d;
+}
+
+main {
+  position: relative;
+  isolation: isolate;
+}
+
+.memory-current {
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  width: 100%;
+  height: 100vh;
+  pointer-events: none;
+  overflow: visible;
+}
+
+.twinkle-star {
+  fill: #ffc2df;
+  opacity: 0.12;
+  filter: drop-shadow(0 0 5px currentColor);
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: star-twinkle 7s ease-in-out infinite;
+}
+
+.twinkle-star.cool {
+  fill: #c8d8ff;
+}
+
+.twinkle-star.gold {
+  fill: #ffe2ae;
+}
+
+@keyframes star-twinkle {
+  0%,
+  76%,
+  100% {
+    opacity: 0.1;
+    transform: scale(0.7);
+  }
+
+  83%,
+  91% {
+    opacity: 0.95;
+    transform: scale(1.3);
+  }
+
+  97% {
+    opacity: 0.3;
+    transform: scale(0.9);
+  }
+}
+
+.current-glow,
+.current-track {
+  fill: none;
+  stroke: url(#current-gradient);
+}
+
+.current-glow {
+  stroke-width: 7;
+  filter: url(#current-glow);
+  opacity: 0.5;
+}
+
+.current-track {
+  stroke-width: 1.5;
+  stroke-dasharray: 3 22;
+  animation: current-flow 24s linear infinite;
+}
+
+@keyframes current-flow {
+  to {
+    stroke-dashoffset: -250;
+  }
+}
+
+.sparkle-layer {
+  position: fixed;
+  inset: 0;
+  z-index: 20;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.sparkle {
+  position: absolute;
+  color: #ffc2df;
+  font-size: var(--size);
+  line-height: 1;
+  text-shadow: 0 0 8px #ff3cac, 0 0 16px #ff3cac;
+  transform: translate(-50%, -50%);
+  animation: sparkle-fade var(--duration) ease-out forwards;
+}
+
+@keyframes sparkle-fade {
+  to {
+    opacity: 0;
+    transform: translate(calc(-50% + var(--drift)), calc(-50% - 24px)) rotate(110deg) scale(1.3);
+  }
 }
 
 button,
@@ -370,8 +615,23 @@ footer,
   margin: 0;
 }
 
-.intro-lead span {
-  font-style: italic;
+h1,
+h2,
+h3,
+.intro-lead {
+  text-shadow: 0 0 8px #ff3cac55, 0 0 20px #ff3cac33;
+  animation: headline-shine 4s ease-in-out infinite;
+}
+
+@keyframes headline-shine {
+  0%,
+  100% {
+    text-shadow: 0 0 8px #ff3cac55, 0 0 20px #ff3cac33;
+  }
+
+  50% {
+    text-shadow: 0 0 10px #fff, 0 0 24px #ff3cac, 0 0 42px #ff3cac88;
+  }
 }
 
 .intro-text {
@@ -442,42 +702,75 @@ footer,
 
 .artwork.rose,
 .modal-art.rose {
-  background: radial-gradient(ellipse at 50% 45%, #a52c67, #40112e 45%, #140e17 80%);
+  --swirl-main: #ff6eb5;
+  --swirl-light: #ffd3e8;
+  --swirl-shadow: #ff3cac55;
+  background: radial-gradient(ellipse at 58% 46%, #a52c6740, transparent 58%), linear-gradient(145deg, #291421, #100e14 72%);
 }
 
 .artwork.blue,
 .modal-art.blue {
-  background: radial-gradient(ellipse at 45% 45%, #5d658c, #22243d 45%, #101016 80%);
+  --swirl-main: #9aafff;
+  --swirl-light: #dce5ff;
+  --swirl-shadow: #718bff55;
+  background: radial-gradient(ellipse at 44% 54%, #5d658c40, transparent 58%), linear-gradient(145deg, #1d2032, #101016 72%);
 }
 
 .artwork.gold,
 .modal-art.gold {
-  background: radial-gradient(ellipse at 50% 45%, #a17b54, #44302c 45%, #120f12 80%);
+  --swirl-main: #e7b879;
+  --swirl-light: #fff0cf;
+  --swirl-shadow: #d99b5855;
+  background: radial-gradient(ellipse at 52% 43%, #a17b5440, transparent 58%), linear-gradient(145deg, #29201b, #120f12 72%);
 }
 
-.artwork-orb {
-  width: 170px;
-  height: 220px;
-  border-radius: 50%;
-  background: linear-gradient(140deg, #ffffff50, #ff3cac45 35%, #09080b 80%);
-  filter: blur(1px);
-  box-shadow: 0 0 70px #ff3cac35;
-  transform: rotate(28deg);
-  transition: transform 1s;
+.artwork-swirl {
+  width: min(280px, 82%);
+  aspect-ratio: 1;
+  overflow: visible;
+  filter: drop-shadow(0 0 16px var(--swirl-shadow));
+  transform: rotate(-8deg);
+  transition: transform 0.8s ease;
 }
 
-.work-card:hover .artwork-orb {
-  transform: rotate(48deg) scale(1.1);
+.swirl-halo,
+.swirl-trail,
+.swirl-glint {
+  fill: none;
+  stroke-linecap: round;
+  stroke-linejoin: round;
 }
 
-.blue .artwork-orb {
-  background: linear-gradient(140deg, #dce5ff55, #899be855 35%, #09080b 80%);
-  box-shadow: 0 0 70px #8799ff35;
+.swirl-halo {
+  stroke: var(--swirl-main);
+  stroke-width: 17;
+  opacity: 0.2;
 }
 
-.gold .artwork-orb {
-  background: linear-gradient(140deg, #fff0c455, #d99b5855 35%, #09080b 80%);
-  box-shadow: 0 0 70px #d99b5835;
+.swirl-trail {
+  stroke: var(--swirl-main);
+  stroke-width: 5;
+  opacity: 0.88;
+}
+
+.swirl-glint {
+  stroke: var(--swirl-light);
+  stroke-width: 1.5;
+  opacity: 0.72;
+}
+
+.center-spark {
+  fill: var(--swirl-light);
+  filter: drop-shadow(0 0 9px var(--swirl-main));
+}
+
+.spark-core {
+  fill: #fff;
+  filter: drop-shadow(0 0 6px var(--swirl-light));
+}
+
+.work-card:hover .artwork-swirl {
+  transform: rotate(2deg) scale(1.04);
 }
 
 .artwork-number,
@@ -618,15 +911,92 @@ footer a {
 }
 
 .modal-art {
-  height: 210px;
+  height: clamp(220px, 40vh, 340px);
+  position: relative;
+  overflow: hidden;
   display: grid;
   place-items: center;
   margin: 25px 0;
+  border: 1px solid #ffffff1a;
+}
+
+.modal-piece {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.wave-layer {
+  transform-box: view-box;
+  animation: wave-travel 18s linear infinite;
+}
+
+.wave-back {
+  fill: var(--swirl-main);
+  opacity: 0.28;
+  animation-duration: 22s;
+}
+
+.wave-middle {
+  fill: var(--swirl-main);
+  opacity: 0.5;
+  animation-duration: 16s;
+  animation-direction: reverse;
+}
+
+.wave-front {
+  fill: var(--swirl-light);
+  opacity: 0.32;
+  animation-duration: 12s;
+}
+
+.wave-ripple {
+  fill: none;
+  stroke: var(--swirl-light);
+  stroke-width: 2;
+  opacity: 0.58;
+  transform-box: view-box;
+  animation: wave-travel 14s linear infinite reverse;
+}
+
+@keyframes wave-travel {
+  to {
+    transform: translateX(-100%);
+  }
 }
 
 .modal-content > p {
   color: #c1b8c2;
   line-height: 1.8;
+}
+
+.screen-bouncing > header,
+.screen-bouncing > section,
+.screen-bouncing > footer {
+  animation: screen-bounce 460ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@keyframes screen-bounce {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+
+  24% {
+    transform: translateY(-8px);
+  }
+
+  46% {
+    transform: translateY(2px);
+  }
+
+  68% {
+    transform: translateY(-3px);
+  }
+
+  86% {
+    transform: translateY(1px);
+  }
 }
 
 @media (max-width: 700px) {
@@ -730,6 +1100,38 @@ footer a {
     scroll-behavior: auto !important;
     transition-duration: 0.01ms !important;
     animation-duration: 0.01ms !important;
+  }
+
+  .current-track {
+    animation: none;
+  }
+
+  .memory-current circle {
+    display: none;
+  }
+
+  .twinkle-star {
+    animation: none;
+    opacity: 0.2;
+  }
+
+  h1,
+  h2,
+  h3,
+  .intro-lead {
+    animation: none;
+    text-shadow: 0 0 8px #ff3cac66;
+  }
+
+  .screen-bouncing > header,
+  .screen-bouncing > section,
+  .screen-bouncing > footer {
+    animation: none !important;
+  }
+
+  .wave-layer,
+  .wave-ripple {
+    animation: none !important;
   }
 }
 </style>

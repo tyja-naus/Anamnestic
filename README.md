@@ -1,38 +1,46 @@
-# anamnestic
+# ANAMNESTIC
 
-This template should help get you started developing with Vue 3 in Vite.
+### Memory / Forgetting / Reconstruction
+**ANAMNESTIC** is an experimental net.art project exploring the fragile nature of human memory through an interactive digital experience.
 
-## Recommended IDE Setup
+## Concept
+The project investigates how memories fade, fragment, and change over time. Through visual fragments, interaction, and animation, users explore the relationship between remembering, forgetting, and reconstructing the past.
 
-[VS Code](https://code.visualstudio.com/) + [Vue (Official)](https://marketplace.visualstudio.com/items?itemName=Vue.volar) (and disable Vetur).
+## Pages
 
-## Recommended Browser Setup
+- **Home:** Introduction to the project.
+- **Archive:** An interactive collection of memory fragments.
+- **Forgetting:** An exploration of fading and disappearing memories.
+- **Reconstructing:** An interactive experience in which fragmented memories are assembled again.
 
-- Chromium-based browsers (Chrome, Edge, Brave, etc.):
-  - [Vue.js devtools](https://chromewebstore.google.com/detail/vuejs-devtools/nhdogjmejiglipccpnnnanhbledajbpd)
-  - [Turn on Custom Object Formatter in Chrome DevTools](http://bit.ly/object-formatters)
-- Firefox:
-  - [Vue.js devtools](https://addons.mozilla.org/en-US/firefox/addon/vue-js-devtools/)
-  - [Turn on Custom Object Formatter in Firefox DevTools](https://fxdx.dev/firefox-devtools-custom-object-formatters/)
+## Technologies
 
-## Customize configuration
+- Vue 3
+- Vite
+- Vue Router
+- Bootstrap
+- GSAP
+- JSON data
 
-See [Vite Configuration Reference](https://vite.dev/config/).
+## Installation
+Install dependencies:
 
-## Project Setup
-
-```sh
+```
 npm install
 ```
+Start the development server:
 
-### Compile and Hot-Reload for Development
-
-```sh
+```
 npm run dev
 ```
+Build the project:
 
-### Compile and Minify for Production
-
-```sh
+```
 npm run build
 ```
+
+## Accessibility
+The project includes keyboard-accessible archive cards, responsive layouts, and reduced-motion support for selected animations.
+
+## Author
+University net.art project

@@ -1,6 +1,8 @@
 import { createRouter, createWebHistory } from 'vue-router'
 import HomeView from '../views/HomeView.vue'
 import ArchiveView from '../views/ArchiveView.vue'
+import ForgettingView from '../views/ForgettingView.vue'
+import ReconstructingView from '../views/ReconstructingView.vue'
 
 const router = createRouter({
   history: createWebHistory(import.meta.env.BASE_URL),
@@ -14,6 +16,16 @@ const router = createRouter({
       path: '/archive',
       name: 'archive',
       component: ArchiveView
+    },
+    {
+      path: '/forgetting',
+      name: 'forgetting',
+      component: ForgettingView
+    },
+    {
+      path: '/reconstructing',
+      name: 'reconstructing',
+      component: ReconstructingView
     }
   ],
   scrollBehavior(to, from, savedPosition) {
